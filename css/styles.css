@@ -724,21 +724,22 @@ input[type="text"]:focus {
   position: relative;
 }
 
-/* 縮小迷你卡片，防止溢出與文字重疊 */
+/* 縮小迷你卡片，防止溢出與文字重疊 (使用中心定位以防 3D 旋轉偏移) */
 .card-detail-item .card-visual .tarot-card {
-  top: 0;
-  left: 0;
-  transform: scale(0.625);
-  transform-origin: top left;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.625);
+  transform-origin: center center;
 }
 .card-detail-item .card-visual .tarot-card.flipped {
-  transform: rotateY(180deg) scale(0.625);
+  transform: translate(-50%, -50%) rotateY(180deg) scale(0.625);
 }
 .card-detail-item .card-visual .tarot-card:hover {
-  transform: scale(0.66) translateY(-8px);
+  transform: translate(-50%, -50%) scale(0.66) translateY(-8px);
 }
 .card-detail-item .card-visual .tarot-card.flipped:hover {
-  transform: rotateY(180deg) scale(0.66) translateY(-8px);
+  transform: translate(-50%, -50%) rotateY(180deg) scale(0.66) translateY(-8px);
 }
 
 .card-detail-info {
@@ -830,6 +831,19 @@ input[type="text"]:focus {
   justify-content: center;
   margin-top: 2rem;
   gap: 1.5rem;
+}
+
+.actions-container button,
+.actions-container .btn-ritual,
+.actions-container .btn-secondary {
+  white-space: nowrap; /* 確保文字水平對齊不折行 */
+}
+
+.actions-container .btn-ritual {
+  width: auto;
+  display: inline-block;
+  padding: 0.8rem 2.2rem;
+  margin: 0;
 }
 
 .btn-secondary {
@@ -1143,22 +1157,63 @@ input[type="text"]:focus {
     flex-direction: column;
     height: auto;
     gap: 2rem;
-    padding-top: 100px; /* 留給發牌堆空間 */
+    padding-top: 0; /* 不需要保留空間給已隱藏的牌堆 */
   }
   
   .cards-stage {
     height: auto;
-    min-height: 600px;
+    min-height: auto; /* 移除過高的限制，讓它根據內容自然伸展 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 1.5rem;
   }
   
   .deck-pile {
-    position: absolute;
-    top: -50px;
+    position: relative; /* 保持相對定位在卡牌區中央 */
+    margin: 1.5rem 0; /* 上下留適當間距即可 */
+    top: 0; /* 移除偏移 */
   }
   
   .card-detail-item {
     flex-direction: column;
     align-items: center;
+  }
+  
+  /* 行動版解牌報告卡牌展示放大置中 (修復 3D 偏移與縮小問題) */
+  .card-detail-item .card-visual {
+    width: 144px;
+    height: 234px;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+  .card-detail-item .card-visual .tarot-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    transform-origin: center center;
+  }
+  .card-detail-item .card-visual .tarot-card.flipped {
+    transform: translate(-50%, -50%) rotateY(180deg) scale(0.9);
+  }
+
+  /* 行動版占卜報告底部按鈕水平對齊與防擠壓 */
+  .actions-container {
+    flex-wrap: wrap; /* 螢幕寬度極窄時自動折行 */
+    gap: 1rem;
+    width: 100%;
+    padding: 0 1rem;
+  }
+  .actions-container button,
+  .actions-container .btn-ritual,
+  .actions-container .btn-secondary {
+    flex: 1 1 140px; /* 均分寬度，最小 140px */
+    padding: 0.8rem 1rem !important; /* 縮小內邊距，防止擠壓折字 */
+    font-size: 0.95rem;
+    text-align: center;
+    margin: 0 !important; /* 清除 inline margin */
+    white-space: nowrap; /* 確保文字水平對齊不折行 */
   }
   
   .modal-body {
@@ -1305,6 +1360,7 @@ input[type="text"]:focus {
 @media (max-width: 768px) {
   .astrology-intro-card {
     flex-direction: column;
+    align-items: center; /* 確保圖片與內容在行動裝置上水平置中 */
     gap: 1.2rem;
     padding: 1.2rem;
     text-align: center;
