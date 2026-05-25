@@ -1,0 +1,24 @@
+{
+  "name": "星塵奧秘 · 微光塔羅",
+  "short_name": "微光塔羅",
+  "description": "輕療癒簡潔風互動塔羅占卜，為您提供心靈指引與舒壓啟示。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a051d",
+  "theme_color": "#0a051d",
+  "icons": [
+    {
+      "src": "pic/app-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "pic/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

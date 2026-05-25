@@ -1,0 +1,1421 @@
+/* 塔羅牌占卜 - 神秘學視覺與動畫系統 */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;800&family=Outfit:wght@300;400;600;700&display=swap');
+
+/* --- 核心變數與設計系統 --- */
+:root {
+  /* 神秘學配色 */
+  --bg-deep: #05060f;
+  --bg-space: #0b0c16;
+  --bg-card: rgba(13, 14, 28, 0.75);
+  --gold-primary: #d4af37;
+  --gold-glow: #f3e5ab;
+  --gold-dark: #aa8617;
+  --text-light: #f4f4f7;
+  --text-muted: #a0a2c0;
+  --purple-magic: #6b21a8;
+  --purple-glow: rgba(139, 92, 246, 0.3);
+  --blue-magic: #1e3a8a;
+  
+  /* 元素屬性代表色 */
+  --color-major: linear-gradient(135deg, #2e1065, #0f172a);
+  --color-wands: linear-gradient(135deg, #7c2d12, #1c1917); /* 火 */
+  --color-cups: linear-gradient(135deg, #065f46, #022c22);  /* 水 */
+  --color-swords: linear-gradient(135deg, #1e3a8a, #0f172a); /* 風 */
+  --color-pentacles: linear-gradient(135deg, #0f766e, #111827); /* 地 */
+
+  /* 字型設定 */
+  --font-title: 'Cinzel', serif;
+  --font-body: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  
+  /* 陰影與毛玻璃 */
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+  --gold-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+  --gold-shadow-strong: 0 0 25px rgba(212, 175, 55, 0.6);
+  --border-glass: 1px solid rgba(212, 175, 55, 0.15);
+  --border-gold: 1px solid #d4af37;
+  --transition-smooth: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* --- 全域設定 --- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-deep);
+  color: var(--text-light);
+  overflow-x: hidden;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* 星空粒子 Canvas */
+#starfield {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* 背景星雲特效 */
+.nebula-bg {
+  position: fixed;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at 30% 20%, rgba(107, 33, 168, 0.15) 0%, transparent 40%),
+              radial-gradient(circle at 70% 60%, rgba(30, 58, 138, 0.15) 0%, transparent 40%);
+  z-index: -2;
+  animation: rotateNebula 120s linear infinite;
+}
+
+@keyframes rotateNebula {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* --- 捲軸樣式 --- */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(5, 6, 15, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.3);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.6);
+}
+
+/* --- 毛玻璃容器樣式 (Glassmorphism) --- */
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: var(--border-glass);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+  transition: var(--transition-smooth);
+}
+
+.glass-panel:hover {
+  border-color: rgba(212, 175, 55, 0.3);
+  box-shadow: var(--glass-shadow), 0 0 15px rgba(212, 175, 55, 0.05);
+}
+
+/* --- 主頁面排版 (Layout) --- */
+header {
+  padding: 1.5rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+  background: rgba(11, 12, 22, 0.85);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.logo-icon {
+  font-size: 2rem;
+  color: var(--gold-primary);
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.5));
+  animation: pulseGold 3s ease-in-out infinite;
+}
+
+.logo-text {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 1.5rem;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, var(--gold-primary), var(--gold-glow), var(--gold-dark));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 導覽分頁 */
+.nav-tabs {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.nav-tab {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  position: relative;
+  transition: var(--transition-smooth);
+}
+
+.nav-tab::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  background-color: var(--gold-primary);
+  transition: var(--transition-smooth);
+  transform: translateX(-50%);
+}
+
+.nav-tab:hover, .nav-tab.active {
+  color: var(--gold-primary);
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+}
+
+.nav-tab.active::after {
+  width: 80%;
+}
+
+main {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 0 1.5rem 4rem 1.5rem;
+}
+
+/* 分頁視窗 */
+.tab-content {
+  display: none;
+  animation: fadeIn 0.6s ease;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- 占卜分頁樣式 --- */
+.setup-container {
+  max-width: 700px;
+  margin: 0 auto 3rem auto;
+  padding: 2.5rem;
+}
+
+.setup-title {
+  font-family: var(--font-title);
+  text-align: center;
+  margin-bottom: 2rem;
+  color: var(--gold-primary);
+  font-size: 1.8rem;
+  letter-spacing: 1.5px;
+}
+
+.form-group {
+  margin-bottom: 1.8rem;
+}
+
+label {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+  color: var(--text-light);
+  letter-spacing: 0.5px;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 1rem 1.2rem;
+  background: rgba(5, 6, 15, 0.6);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 8px;
+  color: var(--text-light);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  outline: none;
+  transition: var(--transition-smooth);
+}
+
+input[type="text"]:focus {
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+}
+
+/* 問題類別標籤 */
+.category-tags {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.category-tag {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(212, 175, 55, 0.1);
+  border-radius: 8px;
+  padding: 0.7rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: center;
+  font-weight: 600;
+  transition: var(--transition-smooth);
+}
+
+.category-tag:hover, .category-tag.active {
+  border-color: var(--gold-primary);
+  background: rgba(212, 175, 55, 0.08);
+  color: var(--gold-primary);
+  box-shadow: var(--gold-shadow);
+}
+
+/* 牌陣選擇 */
+.spread-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+
+.spread-option {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  border-radius: 12px;
+  padding: 1.5rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  position: relative;
+  overflow: hidden;
+}
+
+.spread-option::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: transparent;
+  transition: var(--transition-smooth);
+}
+
+.spread-option:hover, .spread-option.active {
+  border-color: var(--gold-primary);
+  background: rgba(212, 175, 55, 0.05);
+  box-shadow: var(--gold-shadow);
+}
+
+.spread-option.active::before {
+  background: var(--gold-primary);
+}
+
+.spread-name {
+  font-family: var(--font-title);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--gold-primary);
+  margin-bottom: 0.4rem;
+}
+
+.spread-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* 主操作按鈕 */
+.btn-ritual {
+  display: block;
+  width: 100%;
+  background: linear-gradient(135deg, var(--gold-dark), var(--gold-primary), var(--gold-glow));
+  border: none;
+  border-radius: 8px;
+  color: #0b0c16;
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+  font-weight: 800;
+  padding: 1.1rem;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: var(--transition-smooth);
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+}
+
+.btn-ritual:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(212, 175, 55, 0.5), 0 0 15px rgba(255, 255, 255, 0.3);
+}
+
+.btn-ritual:active {
+  transform: translateY(1px);
+}
+
+/* --- 占卜牌桌 (Divination Table) --- */
+.divination-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 1rem;
+  min-height: 500px;
+  width: 100%;
+}
+
+.table-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.table-question {
+  font-size: 1.2rem;
+  font-style: italic;
+  color: var(--gold-glow);
+  margin-top: 0.5rem;
+}
+
+/* 發牌牌堆與抽牌區的整合 */
+.cards-stage {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  perspective: 1200px;
+  margin-bottom: 2rem;
+}
+
+/* 卡牌堆 (Shuffling & Deck Pile) */
+.deck-pile {
+  position: relative;
+  width: 160px;
+  height: 260px;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.deck-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: var(--border-glass);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  transition: transform 0.3s ease;
+}
+
+/* 洗牌動畫類 */
+.deck-pile.shuffling .deck-card:nth-child(even) {
+  animation: shuffleLeft 1.2s ease-in-out infinite alternate;
+}
+.deck-pile.shuffling .deck-card:nth-child(odd) {
+  animation: shuffleRight 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes shuffleLeft {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(-100px, 0) rotate(-8deg); z-index: 1; }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes shuffleRight {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(100px, 0) rotate(8deg); z-index: 2; }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+/* 抽出的卡牌擺放區 (Spread Slots) */
+.slots-container {
+  display: flex;
+  justify-content: center;
+  gap: 3rem;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+}
+
+.slot {
+  position: relative;
+  width: 160px;
+  height: 260px;
+  border: 1px dashed rgba(212, 175, 55, 0.25);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.01);
+  transition: var(--transition-smooth);
+}
+
+.slot-label {
+  font-family: var(--font-title);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* --- 卡牌本體結構 (3D Card Component) --- */
+.tarot-card {
+  position: absolute;
+  width: 160px;
+  height: 260px;
+  border-radius: 12px;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.15), box-shadow 0.3s ease, border-color 0.3s ease;
+  z-index: 5;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  /* 初始預設狀態 */
+  transform: scale(1) rotate(0deg);
+}
+
+/* 發牌時初始縮小旋轉狀態 */
+.tarot-card.dealing {
+  transform: scale(0.1) rotate(-15deg) !important;
+}
+
+/* 卡片懸浮微交互 */
+.tarot-card:hover {
+  transform: scale(1.05) translateY(-8px);
+  box-shadow: var(--gold-shadow-strong);
+}
+
+/* 卡牌已翻轉 */
+.tarot-card.flipped {
+  transform: rotateY(180deg) scale(1);
+}
+
+.tarot-card.flipped:hover {
+  transform: rotateY(180deg) scale(1.05) translateY(-8px);
+}
+
+/* 逆位狀態 */
+.tarot-card.reversed .card-front-content {
+  transform: rotate(180deg);
+}
+
+/* 經典風格選擇器樣式 */
+.glass-select {
+  background: rgba(13, 14, 28, 0.8);
+  color: var(--gold-primary);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 6px;
+  padding: 0.35rem 0.8rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  outline: none;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+.glass-select:focus, .glass-select:hover {
+  border-color: var(--gold-primary);
+  box-shadow: var(--gold-shadow);
+}
+.glass-select option {
+  background: #0b0c16;
+  color: var(--text-light);
+}
+
+/* 卡牌正反面 */
+.card-face {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 12px;
+  border: var(--border-glass);
+  overflow: hidden;
+}
+
+/* 牌背樣式 */
+.card-back {
+  background: radial-gradient(circle at center, #13152c 0%, #060710 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+/* 牌面樣式 */
+.card-front {
+  background: var(--bg-card);
+  transform: rotateY(180deg);
+  border: 2px solid var(--gold-primary);
+}
+
+/* 經典全幅牌面樣式 */
+.classic-card-front {
+  background: #070814 !important;
+  transform: rotateY(180deg);
+  border: 2px solid var(--gold-primary) !important;
+  padding: 0 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+.classic-card-front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+/* 經典風格逆位旋轉 */
+.tarot-card.reversed .classic-card-front img {
+  transform: rotate(180deg);
+}
+
+
+/* 牌面內容區 */
+.card-front-content {
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  transition: transform 0.5s ease;
+}
+
+/* 卡牌邊框幾何紋路 */
+.card-border-frame {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  pointer-events: none;
+  border-radius: 8px;
+}
+
+/* 大阿爾克那/小阿爾克那牌面插畫背景 */
+.card-art-container {
+  width: 100%;
+  height: 130px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 5px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.15);
+}
+
+/* 頂部名稱資訊 */
+.card-header-info {
+  font-family: var(--font-title);
+  text-align: center;
+  width: 100%;
+}
+.card-num {
+  font-size: 0.8rem;
+  color: var(--gold-primary);
+  font-weight: 800;
+}
+.card-name-tw {
+  font-size: 1.05rem;
+  color: var(--text-light);
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin: 1px 0;
+}
+.card-name-en {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+/* 底部元素/占星標記 */
+.card-footer-info {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  color: var(--gold-glow);
+  padding: 0 4px;
+  border-top: 1px dashed rgba(212, 175, 55, 0.15);
+  padding-top: 6px;
+}
+
+.card-element-tag {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 牌組漸層與圖騰 (SVG 核心樣式) */
+.major-card .card-art-container { background: var(--color-major); }
+.wands-card .card-art-container { background: var(--color-wands); }
+.cups-card .card-art-container { background: var(--color-cups); }
+.swords-card .card-art-container { background: var(--color-swords); }
+.pentacles-card .card-art-container { background: var(--color-pentacles); }
+
+/* --- 占卜解析面板 (Interpretation Panel) --- */
+.reading-result {
+  max-width: 900px;
+  margin: 3rem auto 0 auto;
+  padding: 2.5rem;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.6s ease;
+}
+
+.reading-result.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.result-title {
+  font-family: var(--font-title);
+  color: var(--gold-primary);
+  text-align: center;
+  font-size: 1.7rem;
+  margin-bottom: 2rem;
+  letter-spacing: 1.5px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+  padding-bottom: 1rem;
+}
+
+.cards-detail-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+}
+
+.card-detail-item {
+  display: flex;
+  gap: 2rem;
+  padding: 1.5rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.08);
+}
+
+.card-detail-item .card-visual {
+  flex-shrink: 0;
+  width: 100px;
+  height: 162.5px;
+  position: relative;
+}
+
+/* 縮小迷你卡片，防止溢出與文字重疊 */
+.card-detail-item .card-visual .tarot-card {
+  top: 0;
+  left: 0;
+  transform: scale(0.625);
+  transform-origin: top left;
+}
+.card-detail-item .card-visual .tarot-card.flipped {
+  transform: rotateY(180deg) scale(0.625);
+}
+.card-detail-item .card-visual .tarot-card:hover {
+  transform: scale(0.66) translateY(-8px);
+}
+.card-detail-item .card-visual .tarot-card.flipped:hover {
+  transform: rotateY(180deg) scale(0.66) translateY(-8px);
+}
+
+.card-detail-info {
+  flex-grow: 1;
+}
+
+.detail-card-name {
+  font-family: var(--font-title);
+  font-size: 1.3rem;
+  color: var(--gold-primary);
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.orientation-badge {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.orientation-badge.upright {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.orientation-badge.reversed {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.detail-keywords {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+.keyword-tag {
+  background: rgba(212, 175, 55, 0.06);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--gold-glow);
+}
+
+.detail-meaning {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-light);
+  text-align: justify;
+}
+
+/* AI 大師總結分析 */
+.ai-summary-box {
+  background: radial-gradient(circle at top left, rgba(107, 33, 168, 0.15), rgba(11, 12, 22, 0.95));
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 0 15px rgba(107, 33, 168, 0.2);
+}
+
+.ai-summary-header {
+  font-family: var(--font-title);
+  color: var(--gold-primary);
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ai-summary-text {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text-light);
+  text-align: justify;
+  white-space: pre-wrap;
+}
+
+/* 重置占卜按鈕 */
+.actions-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+  gap: 1.5rem;
+}
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--gold-primary);
+  border-radius: 8px;
+  color: var(--gold-primary);
+  font-family: var(--font-title);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.8rem 1.8rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.btn-secondary:hover {
+  background: rgba(212, 175, 55, 0.08);
+  box-shadow: var(--gold-shadow);
+  transform: translateY(-1px);
+}
+
+/* --- 百科全書分頁樣式 --- */
+.library-filter-bar {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  flex-grow: 1;
+  min-width: 250px;
+}
+
+.filter-tags {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.filter-tag {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(212, 175, 55, 0.1);
+  border-radius: 20px;
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.filter-tag:hover, .filter-tag.active {
+  border-color: var(--gold-primary);
+  color: var(--gold-primary);
+  background: rgba(212, 175, 55, 0.08);
+}
+
+/* 百科卡片格線 */
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1.5rem;
+}
+
+.library-card-item {
+  width: 160px;
+  height: 260px;
+  perspective: 800px;
+  cursor: pointer;
+  position: relative;
+  margin: 0 auto;
+}
+
+/* 單個百科卡片展示 */
+.library-card-item .tarot-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* 卡片詳情彈出視窗 (Modal) */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(5, 6, 15, 0.85);
+  backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.modal.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal-content {
+  width: 90%;
+  max-width: 750px;
+  padding: 2.5rem;
+  position: relative;
+  animation: modalSlide 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1) forwards;
+}
+
+@keyframes modalSlide {
+  from { transform: translateY(30px); }
+  to { transform: translateY(0); }
+}
+
+.modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1.2rem;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.8rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.modal-close:hover {
+  color: var(--gold-primary);
+}
+
+.modal-body {
+  display: flex;
+  gap: 2rem;
+}
+
+.modal-card-col {
+  flex-shrink: 0;
+  width: 160px;
+  height: 260px;
+  position: relative;
+}
+
+#modal-card-placeholder {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.modal-info-col {
+  flex-grow: 1;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+
+.modal-title {
+  font-family: var(--font-title);
+  color: var(--gold-primary);
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.modal-subtitle {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+  padding-bottom: 0.5rem;
+}
+
+.modal-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+  font-size: 0.85rem;
+}
+
+.modal-meta-item {
+  color: var(--text-muted);
+}
+
+.modal-meta-item span {
+  color: var(--gold-glow);
+  font-weight: 600;
+}
+
+.modal-section {
+  margin-bottom: 1.2rem;
+}
+
+.modal-section-title {
+  font-family: var(--font-title);
+  font-size: 1rem;
+  color: var(--gold-primary);
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.modal-section-text {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-light);
+  text-align: justify;
+}
+
+/* --- 歷史紀錄分頁樣式 --- */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.history-item {
+  padding: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: var(--transition-smooth);
+}
+
+.history-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.history-question {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-light);
+}
+
+.history-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.history-actions {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.btn-sm {
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+  border-radius: 4px;
+}
+
+.no-history {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+}
+
+/* --- 卡牌 SVG 與紋理樣式 --- */
+.svg-back-pattern {
+  width: 80%;
+  height: 80%;
+  opacity: 0.7;
+}
+
+.svg-element-art {
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.4));
+}
+
+/* --- 動態動畫類 --- */
+@keyframes pulseGold {
+  0% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.4)); }
+  50% { transform: scale(1.05); filter: drop-shadow(0 0 16px rgba(212, 175, 55, 0.7)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.4)); }
+}
+
+.glow-glow {
+  animation: glowAnimation 2s infinite alternate;
+}
+
+@keyframes glowAnimation {
+  0% { box-shadow: 0 0 10px rgba(212, 175, 55, 0.2); }
+  100% { box-shadow: 0 0 25px rgba(212, 175, 55, 0.7); }
+}
+
+/* --- 響應式排版修正 (RWD) --- */
+@media (max-width: 768px) {
+  header {
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  
+  .nav-tabs {
+    width: 100%;
+    justify-content: space-around;
+  }
+  
+  .category-tags {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .spread-selector {
+    grid-template-columns: 1fr;
+  }
+  
+  .slots-container {
+    flex-direction: column;
+    height: auto;
+    gap: 2rem;
+    padding-top: 100px; /* 留給發牌堆空間 */
+  }
+  
+  .cards-stage {
+    height: auto;
+    min-height: 600px;
+  }
+  
+  .deck-pile {
+    position: absolute;
+    top: -50px;
+  }
+  
+  .card-detail-item {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .modal-body {
+    flex-direction: column;
+    align-items: center;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+  
+  .modal-info-col {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+/* 白話解析與任務清單樣式 */
+.section-sub-header {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.5px;
+}
+
+.colloquial-section {
+  transition: var(--transition-smooth);
+}
+.colloquial-section:hover {
+  background: rgba(139, 92, 246, 0.09) !important;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.15);
+}
+
+.colloquial-todo-list li {
+  transition: var(--transition-smooth);
+}
+.colloquial-todo-list li:hover {
+  color: var(--text-light) !important;
+}
+
+.colloquial-todo-list li span {
+  transition: var(--transition-smooth);
+}
+.colloquial-todo-list li:hover span:first-child {
+  transform: scale(1.2);
+  color: var(--gold-glow) !important;
+}
+
+/* 塔羅占星前言卡片樣式 */
+.astrology-intro-card {
+  display: flex;
+  gap: 1.8rem;
+  background: rgba(13, 14, 28, 0.45);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  align-items: center;
+  box-shadow: inset 0 0 20px rgba(139, 92, 246, 0.05);
+}
+
+.astrology-intro-img {
+  flex-shrink: 0;
+  width: 150px;
+  height: 240px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--gold-primary);
+  box-shadow: 0 0 15px rgba(212, 175, 55, 0.35);
+  transition: var(--transition-smooth);
+  position: relative;
+  animation: borderGlowFlicker 3s infinite ease-in-out;
+}
+
+/* 蠟燭環境光與火焰微幅閃爍特效 */
+.astrology-intro-img::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  /* 鎖定畫中四個主要蠟燭光源中心點進行徑向漸層覆蓋 */
+  background: radial-gradient(circle at 23% 28%, rgba(253, 186, 116, 0.25) 0%, transparent 45%),
+              radial-gradient(circle at 5% 85%, rgba(253, 186, 116, 0.2) 0%, transparent 40%),
+              radial-gradient(circle at 94% 25%, rgba(253, 186, 116, 0.15) 0%, transparent 35%),
+              radial-gradient(circle at 30% 15%, rgba(253, 186, 116, 0.18) 0%, transparent 30%);
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  animation: candleFlicker 3.5s infinite ease-in-out;
+}
+
+.astrology-intro-card:hover .astrology-intro-img {
+  transform: scale(1.03);
+  box-shadow: 0 0 25px rgba(212, 175, 55, 0.65), 0 0 12px rgba(255, 255, 255, 0.25);
+}
+
+.astrology-intro-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.astrology-intro-content {
+  flex-grow: 1;
+  text-align: left;
+}
+
+.astrology-intro-content h3 {
+  font-family: var(--font-title);
+  color: var(--gold-primary);
+  font-size: 1.25rem;
+  margin-bottom: 0.8rem;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+}
+
+.astrology-intro-content p {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-light);
+  margin-bottom: 0.8rem;
+}
+
+.astrology-intro-content ul {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0.8rem;
+}
+
+.astrology-intro-content li {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.astrology-intro-content li strong {
+  color: var(--gold-glow);
+}
+
+@media (max-width: 768px) {
+  .astrology-intro-card {
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 1.2rem;
+    text-align: center;
+  }
+  
+  .astrology-intro-img {
+    width: 100%;
+    max-width: 280px;
+    height: 160px;
+  }
+  
+  .astrology-intro-content {
+    text-align: justify;
+  }
+  
+  .astrology-intro-content h3 {
+    text-align: center;
+  }
+  
+  .astrology-intro-content li {
+    align-items: flex-start;
+  }
+}
+
+/* 蠟燭閃爍與外框微光動畫定義 */
+@keyframes borderGlowFlicker {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.35);
+    border-color: var(--gold-primary);
+  }
+  15% {
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.55);
+    border-color: var(--gold-glow);
+  }
+  30% {
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+    border-color: var(--gold-dark);
+  }
+  65% {
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.48);
+    border-color: var(--gold-glow);
+  }
+  80% {
+    box-shadow: 0 0 24px rgba(212, 175, 55, 0.6);
+    border-color: var(--gold-primary);
+  }
+}
+
+@keyframes candleFlicker {
+  0%, 100% {
+    opacity: 0.85;
+    filter: brightness(1);
+  }
+  5% {
+    opacity: 0.9;
+    filter: brightness(1.06);
+  }
+  10% {
+    opacity: 0.8;
+    filter: brightness(0.94);
+  }
+  15% {
+    opacity: 0.95;
+    filter: brightness(1.1);
+  }
+  25% {
+    opacity: 0.85;
+    filter: brightness(1);
+  }
+  32% {
+    opacity: 0.75;
+    filter: brightness(0.9);
+  }
+  38% {
+    opacity: 0.9;
+    filter: brightness(1.04);
+  }
+  44% {
+    opacity: 0.82;
+    filter: brightness(0.97);
+  }
+  50% {
+    opacity: 0.87;
+    filter: brightness(1.02);
+  }
+  62% {
+    opacity: 0.78;
+    filter: brightness(0.92);
+  }
+  68% {
+    opacity: 0.93;
+    filter: brightness(1.08);
+  }
+  75% {
+    opacity: 0.85;
+    filter: brightness(1);
+  }
+  82% {
+    opacity: 0.97;
+    filter: brightness(1.12);
+  }
+  88% {
+    opacity: 0.8;
+    filter: brightness(0.95);
+  }
+  94% {
+    opacity: 0.89;
+    filter: brightness(1.03);
+  }
+}
+
+
+
+

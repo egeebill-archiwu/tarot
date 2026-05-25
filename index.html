@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>星塵奧秘 · 互動塔羅牌占卜</title>
+  
+  <!-- PWA 元資料與行動裝置優化 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="微光塔羅">
+  <link rel="apple-touch-icon" href="pic/app-icon-512.png">
+  <meta name="theme-color" content="#0a051d">
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- 引入神秘學樣式 -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- 全域錯誤攔截機制與 Service Worker 註冊 -->
+  <script>
+    window.onerror = function (msg, url, line, col, error) {
+      alert("🔮 占卜系統能量失衡（發生錯誤）：\n\n錯誤原因：" + msg + "\n檔案路徑：" + url + "\n行號：" + line + "\n列號：" + col + "\n堆疊追蹤：" + (error ? error.stack : '無'));
+      return false;
+    };
+
+    // 註冊 Service Worker (PWA 離線快取)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then(reg => console.log('🔮 星塵能量守護已啟用 (Service Worker Registered)'))
+          .catch(err => console.error('🔮 星塵能量未完成防護 (Service Worker Failed)', err));
+      });
+    }
+  </script>
+</head>
+<body>
+  <!-- 動態星空背景 Canvas -->
+  <canvas id="starfield"></canvas>
+  <div class="nebula-bg"></div>
+
+  <!-- 頁首與導覽 -->
+  <header>
+    <div class="logo">
+      <span class="logo-icon">✨</span>
+      <span class="logo-text">STARDUST TAROT</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;" class="header-nav-container">
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="divination-tab" id="tab-divination-btn">占卜儀式</button>
+        <button class="nav-tab" data-tab="library-tab" id="tab-library-btn">卡牌百科</button>
+        <button class="nav-tab" data-tab="history-tab" id="tab-history-btn">占卜歷史</button>
+      </nav>
+      <!-- 卡牌風格選擇 -->
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">牌面視覺：</span>
+        <select id="card-style-select" class="glass-select">
+          <option value="classic" selected>🔮 經典偉特插圖</option>
+          <option value="svg">✨ 極簡星象金圖</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主畫面 -->
+  <main>
+    
+    <!-- 1. 占卜儀式分頁 -->
+    <section id="divination-tab" class="tab-content active">
+      <!-- 占卜前設定 -->
+      <div id="setup-view" class="glass-panel setup-container">
+        <!-- 塔羅占星前言 -->
+        <div class="astrology-intro-card">
+          <div class="astrology-intro-img">
+            <img src="pic/tarot-astrology.jpg" alt="占卜能量室" loading="lazy">
+          </div>
+          <div class="astrology-intro-content">
+            <h3>✨ 微光塔羅 (Starlight Tarot)</h3>
+            <p style="font-size: 0.85rem; color: var(--gold-glow); font-style: italic; margin-top: -0.4rem; margin-bottom: 0.6rem;">輕療癒簡潔風 · 以「清晰與舒壓」為主軸</p>
+            <p style="margin-bottom: 1.2rem;">哈囉！歡迎使用「微光塔羅」。無論今天帶給你的是疲憊還是疑惑，給自己三分鐘的時間，在這裡放鬆坐下。我們將透過直覺的指引，陪伴你釐清思緒，找回內心的平靜。</p>
+            <button id="show-instructions-btn" class="btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.4rem; border-color: var(--gold-primary); color: var(--gold-glow); padding: 0.5rem 1.2rem; font-size: 0.9rem;">閱讀使用說明</button>
+          </div>
+        </div>
+
+        <h2 class="setup-title" style="margin-top: 1rem;">開啟您的心靈指引</h2>
+        
+        <div class="form-group">
+          <label for="question-input">請在心中默想您的問題，並輸入於下方：</label>
+          <input type="text" id="question-input" placeholder="例如：我未來的事業發展會如何？" autocomplete="off">
+          
+          <div class="category-tags" id="category-box">
+            <div class="category-tag active" data-category="綜合">綜合運勢</div>
+            <div class="category-tag" data-category="愛情">愛情桃花</div>
+            <div class="category-tag" data-category="事業">事業學業</div>
+            <div class="category-tag" data-category="金錢">金錢財富</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>選擇占卜牌陣：</label>
+          <div class="spread-selector" id="spread-box">
+            <div class="spread-option active" data-spread="single">
+              <div class="spread-name">單牌啟示</div>
+              <div class="spread-desc">抽取一張牌。適合快速解答特定問題、每日運勢指引或面臨是否題時的直覺回覆。</div>
+            </div>
+            <div class="spread-option" data-spread="three">
+              <div class="spread-name">時間流沙 (三牌牌陣)</div>
+              <div class="spread-desc">抽取三張牌。分別代表問題的「過去」、「現在」與「未來」，能深入剖析事件的前因後果。</div>
+            </div>
+          </div>
+        </div>
+
+        <button id="start-ritual-btn" class="btn-ritual">開啟占卜儀式</button>
+      </div>
+
+      <!-- 占卜進行中牌桌 -->
+      <div id="table-view" class="divination-table" style="display: none;">
+        <div class="table-header">
+          <h2 class="setup-title" style="margin-bottom: 0.5rem;">心靈連結中</h2>
+          <p id="ritual-status">請點擊下方牌堆進行「洗牌」，完成後即可抽牌</p>
+          <div class="table-question" id="display-question"></div>
+        </div>
+
+        <div class="cards-stage">
+          <!-- 洗牌牌堆 -->
+          <div class="deck-pile" id="deck-pile">
+            <!-- JavaScript 動態生成幾張卡牌營造牌堆感 -->
+          </div>
+
+          <!-- 抽牌後的插槽 (由 JS 依牌陣決定) -->
+          <div class="slots-container" id="slots-container" style="display: none;">
+            <!-- JavaScript 動態生成 slot 插槽與飛入的牌 -->
+          </div>
+        </div>
+
+        <div class="actions-container" id="table-actions" style="display: none;">
+          <button id="restart-setup-btn" class="btn-secondary">放棄占卜</button>
+        </div>
+      </div>
+
+      <!-- 占卜解析報告 -->
+      <div id="result-view" class="glass-panel reading-result" style="display: none;">
+        <h2 class="result-title">★ 占卜啟示報告 ★</h2>
+        
+        <!-- 各張卡牌的解析 -->
+        <div class="cards-detail-grid" id="cards-detail-grid">
+          <!-- JS 動態生成牌面大圖與牌意文字 -->
+        </div>
+
+        <!-- 占卜大師整合分析 -->
+        <div class="ai-summary-box">
+          <h3 class="ai-summary-header">🔮 占卜師綜合心靈啟示：</h3>
+          <div class="ai-summary-text" id="ai-summary-text">
+            <!-- JS 動態生成整合性解牌報告 -->
+          </div>
+        </div>
+
+        <div class="actions-container">
+          <button id="save-reading-btn" class="btn-ritual" style="width: auto; padding: 0.8rem 2.5rem; margin-right: 1rem;">記錄此結果</button>
+          <button id="new-reading-btn" class="btn-secondary">重新占卜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 卡牌百科分頁 -->
+    <section id="library-tab" class="tab-content">
+      <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+        <h2 class="setup-title" style="text-align: left; margin-bottom: 1.5rem;">塔羅牌意百科全書</h2>
+        
+        <div class="library-filter-bar">
+          <div class="search-box">
+            <input type="text" id="library-search" placeholder="搜尋卡牌名稱或關鍵字...（例如：愚者、正位）">
+          </div>
+          <div class="filter-tags" id="library-filter-tags">
+            <button class="filter-tag active" data-filter="all">全部 (78)</button>
+            <button class="filter-tag" data-filter="major">大阿爾克那 (22)</button>
+            <button class="filter-tag" data-filter="wands">權杖/火元素 (14)</button>
+            <button class="filter-tag" data-filter="cups">聖杯/水元素 (14)</button>
+            <button class="filter-tag" data-filter="swords">寶劍/風元素 (14)</button>
+            <button class="filter-tag" data-filter="pentacles">錢幣/地元素 (14)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 百科卡片清單 -->
+      <div class="library-grid" id="library-grid">
+        <!-- JS 動態產生全部卡牌 -->
+      </div>
+    </section>
+
+    <!-- 3. 占卜歷史分頁 -->
+    <section id="history-tab" class="tab-content">
+      <div class="glass-panel" style="padding: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+          <h2 class="setup-title" style="text-align: left; margin-bottom: 0;">占卜歷史回顧</h2>
+          <button id="clear-history-btn" class="btn-secondary btn-sm" style="border-color: #ef4444; color: #ef4444;">清空所有歷史</button>
+        </div>
+        
+        <div class="history-list" id="history-list">
+          <!-- JS 讀取 LocalStorage 動態產生 -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 卡牌詳情 Modal 彈出視窗 -->
+  <div class="modal" id="card-modal">
+    <div class="glass-panel modal-content">
+      <button class="modal-close" id="modal-close-btn">&times;</button>
+      <div class="modal-body">
+        <div class="modal-card-col">
+          <!-- 動態卡牌大圖 -->
+          <div id="modal-card-placeholder"></div>
+        </div>
+        <div class="modal-info-col">
+          <h2 class="modal-title" id="modal-title">愚者</h2>
+          <p class="modal-subtitle" id="modal-subtitle">THE FOOL · 0</p>
+          
+          <div class="modal-meta-grid">
+            <div class="modal-meta-item">牌組類型：<span id="modal-meta-type">大阿爾克那</span></div>
+            <div class="modal-meta-item">對應元素：<span id="modal-meta-element">風元素</span></div>
+            <div class="modal-meta-item">星象對應：<span id="modal-meta-astrology">天王星</span></div>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-section-title">🔑 正位關鍵字</div>
+            <div class="detail-keywords" id="modal-upright-keywords">
+              <!-- 標籤 -->
+            </div>
+            <p class="modal-section-text" id="modal-upright-meaning">正位含義...</p>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-section-title">🔑 逆位關鍵字</div>
+            <div class="detail-keywords" id="modal-reversed-keywords">
+              <!-- 標籤 -->
+            </div>
+            <p class="modal-section-text" id="modal-reversed-meaning">逆位含義...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 使用說明 Modal 彈出視窗 -->
+  <div class="modal" id="instructions-modal">
+    <div class="glass-panel modal-content" style="max-width: 550px;">
+      <button class="modal-close" id="instructions-close-btn">&times;</button>
+      <div class="modal-body" style="flex-direction: column; gap: 1rem;">
+        <h3 class="setup-title" style="margin-bottom: 1rem; text-align: left; border-bottom: 1px solid rgba(212, 175, 55, 0.2); padding-bottom: 0.5rem; letter-spacing: 1px;">微光塔羅使用指引</h3>
+        
+        <div class="instruction-modal-body" style="font-family: var(--font-body); font-size: 0.95rem; line-height: 1.6; color: var(--text-light);">
+          <div style="margin-bottom: 1.2rem; background: rgba(139, 92, 246, 0.08); border-left: 3px solid var(--purple-magic); padding: 0.8rem 1rem; border-radius: 4px;">
+            哈囉！歡迎來到微光起點。給自己三分鐘的時間，在這裡放鬆坐下，跟著以下引導，開啟您的心靈對話。
+          </div>
+          
+          <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+            <div style="display: flex; gap: 0.8rem; align-items: flex-start;">
+              <span style="font-family: var(--font-title); font-size: 1.15rem; color: var(--gold-primary); font-weight: 800; line-height: 1.2; width: 24px; text-align: center;">01</span>
+              <div>
+                <strong style="color: var(--gold-glow); font-size: 1rem;">放鬆身心</strong>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.15rem;">靜下心來，在心中默想您的問題，並選擇最能對應您當下狀態的占卜主題。</p>
+              </div>
+            </div>
+            
+            <div style="display: flex; gap: 0.8rem; align-items: flex-start;">
+              <span style="font-family: var(--font-title); font-size: 1.15rem; color: var(--gold-primary); font-weight: 800; line-height: 1.2; width: 24px; text-align: center;">02</span>
+              <div>
+                <strong style="color: var(--gold-glow); font-size: 1rem;">直覺洗牌</strong>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.15rem;">將注意力集中在你想詢問的人事物，輕點或滑動螢幕進行洗牌，並依直覺抽出命運之牌。</p>
+              </div>
+            </div>
+            
+            <div style="display: flex; gap: 0.8rem; align-items: flex-start;">
+              <span style="font-family: var(--font-title); font-size: 1.15rem; color: var(--gold-primary); font-weight: 800; line-height: 1.2; width: 24px; text-align: center;">03</span>
+              <div>
+                <strong style="color: var(--gold-glow); font-size: 1rem;">閱讀解析</strong>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.15rem;">翻開卡牌，閱讀兼具理性建議與感性陪伴的大白話牌意與星塵指南，帶走屬於您的啟示能量。</p>
+              </div>
+            </div>
+          </div>
+          
+          <div style="text-align: center; color: var(--gold-primary); font-weight: 600; border-top: 1px dashed rgba(212,175,55,0.15); padding-top: 1rem; font-size: 0.95rem;">
+            每張牌都是一面鏡子，映照出你強大的內心。<br>準備好了嗎？讓我們陪你一起出發！
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 載入卡牌資料與主邏輯 -->
+  <script src="js/tarot-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
